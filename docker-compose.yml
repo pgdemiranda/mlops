@@ -1,0 +1,220 @@
+x-dagster-env: &dagster-env
+  DAGSTER_HOME: /opt/dagster/dagster_home
+  POSTGRES_HOST: ${POSTGRES_HOST}
+  DAGSTER_DB_USER: ${DAGSTER_DB_USER}
+  DAGSTER_DB_PASSWORD: ${DAGSTER_DB_PASSWORD}
+  DAGSTER_DB_NAME: ${DAGSTER_DB_NAME}
+  S3_ENDPOINT: ${S3_ENDPOINT}
+  S3_REGION: ${S3_REGION}
+  S3_BUCKET: ${S3_BUCKET}
+  SILO_ROOT_USER: ${SILO_ROOT_USER}
+  SILO_ROOT_PASSWORD: ${SILO_ROOT_PASSWORD}
+  ICEBERG_CATALOG_URI: ${ICEBERG_CATALOG_INTERNAL_URI}
+  ICEBERG_WAREHOUSE: ${ICEBERG_WAREHOUSE}
+  MLFLOW_TRACKING_URI: http://mlflow:5000
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+x-dagster-volumes: &dagster-volumes
+  - ./infra/dagster/dagster.yaml:/opt/dagster/dagster_home/dagster.yaml:ro
+  - ./infra/dagster/workspace.yaml:/opt/dagster/dagster_home/workspace.yaml:ro
+  - ./orchestration:/opt/dagster/app/orchestration
+  - ./src:/opt/dagster/app/src
+  - dagster_storage:/opt/dagster/dagster_home/storage
+
+services:
+  silo-init:
+    image: pgsty/mc:latest
+    container_name: mlops-silo-init
+    restart: "no"
+    environment:
+      SILO_ROOT_USER: ${SILO_ROOT_USER}
+      SILO_ROOT_PASSWORD: ${SILO_ROOT_PASSWORD}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+    entrypoint: ["/bin/sh", "/init.sh"]
+    volumes:
+      - ./infra/silo/init.sh:/init.sh:ro
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    networks:
+      - lakehouse
+
+  lakekeeper-init:
+    image: curlimages/curl:8.12.1
+    container_name: mlops-lakekeeper-init
+    restart: "no"
+    depends_on:
+      silo-init:
+        condition: service_completed_successfully
+    environment:
+      ICEBERG_WAREHOUSE: ${ICEBERG_WAREHOUSE}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_REGION: ${S3_REGION}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      SILO_ROOT_USER: ${SILO_ROOT_USER}
+      SILO_ROOT_PASSWORD: ${SILO_ROOT_PASSWORD}
+    entrypoint: ["/bin/sh", "/init.sh"]
+    volumes:
+      - ./infra/lakekeeper/init.sh:/init.sh:ro
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    networks:
+      - lakehouse
+
+  mlflow:
+    build:
+      context: ./infra/mlflow
+    image: mlops-mlflow:local
+    container_name: mlops-mlflow
+    restart: unless-stopped
+    depends_on:
+      silo-init:
+        condition: service_completed_successfully
+    environment:
+      MLFLOW_S3_ENDPOINT_URL: ${S3_ENDPOINT}
+      AWS_ACCESS_KEY_ID: ${SILO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${SILO_ROOT_PASSWORD}
+      AWS_DEFAULT_REGION: ${S3_REGION}
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      MLFLOW_SQLALCHEMYSTORE_POOL_SIZE: "4"
+      MLFLOW_SQLALCHEMYSTORE_MAX_OVERFLOW: "2"
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    command:
+      - mlflow
+      - server
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "5000"
+      - --workers
+      - "1"
+      - --backend-store-uri
+      - postgresql://${MLFLOW_DB_USER}:${MLFLOW_DB_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${MLFLOW_DB_NAME}
+      - --artifacts-destination
+      - s3://${S3_BUCKET}/mlflow-artifacts
+      - --serve-artifacts
+      - --allowed-hosts
+      - "*"
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${MLFLOW_PORT:-5000}:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    networks:
+      - lakehouse
+
+  dagster-webserver:
+    build:
+      context: .
+      dockerfile: infra/dagster/Dockerfile
+    image: mlops-dagster:local
+    container_name: mlops-dagster-webserver
+    restart: unless-stopped
+    depends_on:
+      lakekeeper-init:
+        condition: service_completed_successfully
+      mlflow:
+        condition: service_healthy
+    environment: *dagster-env
+    command:
+      - dagster-webserver
+      - -h
+      - "0.0.0.0"
+      - -p
+      - "3000"
+      - -w
+      - /opt/dagster/dagster_home/workspace.yaml
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${DAGSTER_PORT:-3000}:3000"
+    volumes: *dagster-volumes
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/server_info')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    networks:
+      - lakehouse
+
+  dagster-daemon:
+    build:
+      context: .
+      dockerfile: infra/dagster/Dockerfile
+    image: mlops-dagster:local
+    container_name: mlops-dagster-daemon
+    restart: unless-stopped
+    depends_on:
+      dagster-webserver:
+        condition: service_healthy
+    environment: *dagster-env
+    command:
+      - dagster-daemon
+      - run
+      - -w
+      - /opt/dagster/dagster_home/workspace.yaml
+    volumes: *dagster-volumes
+    healthcheck:
+      test: ["CMD", "dagster-daemon", "liveness-check"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    networks:
+      - lakehouse
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: mlops-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 192mb
+      - --maxmemory-policy
+      - allkeys-lru
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    networks:
+      - lakehouse
+
+volumes:
+  dagster_storage:
+  redis_data:
+
+networks:
+  lakehouse:
+    external: true
+    name: lakehouse-net

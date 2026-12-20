@@ -1,0 +1,16 @@
+[project]
+name = "mlops"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "dagster>=1.13.35",
+    "dagster-postgres>=0.29.35",
+    "dagster-webserver>=1.13.35",
+    "duckdb>=2.0.1",
+    "mlflow>=3.0,<4.0",
+    "pandas>=3.1.2",
+    "psycopg2-binary>=2.9.13",
+    "pyiceberg[pyarrow,s3fs]>=0.12.0",
+    "python-dotenv>=1.2.4",
+    "scikit-learn>=1.10.0",
+]

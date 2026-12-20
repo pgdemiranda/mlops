@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.dagster/
+dagster_home/
+mlruns/
+artifacts/
+reports/
+data/
+*.parquet
+*.db
