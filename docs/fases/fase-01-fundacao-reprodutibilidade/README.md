@@ -1,6 +1,6 @@
 # Fase 1 — Fundação e Reprodutibilidade
 
-[Voltar ao índice principal](../../../README.md) | Fase anterior: Nenhuma | Próxima fase: Fase 2 — Feature Store (planejada)
+[Voltar ao índice principal](../../../README.md) | Fase anterior: Nenhuma | Próxima fase: [Fase 2 — Feature Store (FTI)](../fase-02-feature-store/README.md)
 
 ## Resumo
 

@@ -5,6 +5,7 @@ import os
 import duckdb
 import mlflow
 import mlflow.sklearn
+import pandas as pd
 from dotenv import load_dotenv
 from mlflow import MlflowClient
 from mlflow.exceptions import MlflowException
@@ -16,22 +17,24 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from src.data.catalog import TABLE_ID, get_catalog
+from src.features.store import (
+    FEATURE_COLUMNS,
+    FEATURE_REFS,
+    FEATURE_VIEW_NAME,
+    get_feature_store,
+)
 
 logger = logging.getLogger(__name__)
 
 EXPERIMENT_NAME = "churn-baseline"
 MODEL_NAME = "churn_classifier"
-FEATURE_COLUMNS = [
-    "tx_count_30d",
-    "avg_ticket_30d",
-    "days_since_last_tx",
-    "support_tickets_30d",
-    "tenure_days",
-]
 TARGET_COLUMN = "churned"
 
 
-def train_baseline(snapshot_id: int | None = None, promote_champion: bool = False) -> dict[str, object]:
+def train_baseline(
+    snapshot_id: int | None = None,
+    promote_champion: bool = False,
+) -> dict[str, object]:
     load_dotenv()
     catalog = get_catalog()
     table = catalog.load_table(TABLE_ID)
@@ -44,15 +47,31 @@ def train_baseline(snapshot_id: int | None = None, promote_champion: bool = Fals
     arrow_table = table.scan(snapshot_id=resolved_snapshot_id).to_arrow()
 
     con = duckdb.connect()
-    con.register("churn_snapshot", arrow_table)
-    cutoff_ts = con.execute("SELECT max(event_timestamp) FROM churn_snapshot").fetchone()[0]
-    train_df = con.execute(
-        "SELECT * FROM churn_snapshot WHERE event_timestamp < ?", [cutoff_ts]
-    ).df()
-    val_df = con.execute(
-        "SELECT * FROM churn_snapshot WHERE event_timestamp = ?", [cutoff_ts]
-    ).df()
-    con.close()
+    try:
+        con.execute("SET TimeZone = 'UTC'")
+        con.register("churn_snapshot", arrow_table)
+        entity_df = con.execute(
+            """
+            SELECT entity_id, event_timestamp, churned
+            FROM churn_snapshot
+            ORDER BY event_timestamp, entity_id
+            """
+        ).df()
+    finally:
+        con.close()
+
+    entity_df["event_timestamp"] = pd.to_datetime(entity_df["event_timestamp"], utc=True)
+
+    store = get_feature_store()
+    dataset = store.get_historical_features(
+        entity_df=entity_df,
+        features=FEATURE_REFS,
+    ).to_df()
+    dataset["event_timestamp"] = pd.to_datetime(dataset["event_timestamp"], utc=True)
+
+    cutoff_ts = dataset["event_timestamp"].max()
+    train_df = dataset[dataset["event_timestamp"] < cutoff_ts]
+    val_df = dataset[dataset["event_timestamp"] == cutoff_ts]
 
     if train_df.empty or val_df.empty:
         raise RuntimeError(f"Temporal split produced empty partition at cutoff={cutoff_ts}")
@@ -83,11 +102,13 @@ def train_baseline(snapshot_id: int | None = None, promote_champion: bool = Fals
     mlflow.set_tracking_uri(os.environ["MLFLOW_TRACKING_URI"])
     mlflow.set_experiment(EXPERIMENT_NAME)
 
-    with mlflow.start_run(run_name=f"logreg-snap-{resolved_snapshot_id}") as run:
+    with mlflow.start_run(run_name=f"logreg-feast-snap-{resolved_snapshot_id}") as run:
         mlflow.set_tags(
             {
                 "iceberg_table": TABLE_ID,
                 "iceberg_snapshot_id": str(resolved_snapshot_id),
+                "feature_source": "feast",
+                "feast_feature_view": FEATURE_VIEW_NAME,
                 "split_strategy": "temporal_last_period",
             }
         )
@@ -95,6 +116,10 @@ def train_baseline(snapshot_id: int | None = None, promote_champion: bool = Fals
             {
                 "iceberg_table": TABLE_ID,
                 "iceberg_snapshot_id": str(resolved_snapshot_id),
+                "feature_source": "feast",
+                "feast_feature_view": FEATURE_VIEW_NAME,
+                "feature_count": len(FEATURE_COLUMNS),
+                "features": ",".join(FEATURE_COLUMNS),
                 "cutoff_timestamp": str(cutoff_ts),
                 "train_rows": len(train_df),
                 "val_rows": len(val_df),
@@ -123,7 +148,12 @@ def train_baseline(snapshot_id: int | None = None, promote_champion: bool = Fals
 
     assigned_alias = "champion" if (promote_champion or not has_champion) else "challenger"
     client.set_registered_model_alias(MODEL_NAME, assigned_alias, version)
-    client.set_model_version_tag(MODEL_NAME, version, "iceberg_snapshot_id", str(resolved_snapshot_id))
+    client.set_model_version_tag(
+        MODEL_NAME, version, "iceberg_snapshot_id", str(resolved_snapshot_id)
+    )
+    client.set_model_version_tag(
+        MODEL_NAME, version, "feast_feature_view", FEATURE_VIEW_NAME
+    )
 
     logger.info(
         "Logged run_id=%s model=%s v%s (@%s) snapshot_id=%s roc_auc=%.4f f1=%.4f",

@@ -1,0 +1,9 @@
+project: mlops_churn
+registry: data/registry.db
+provider: local
+online_store:
+  type: redis
+  connection_string: ${FEAST_REDIS_CONNECTION_STRING}
+offline_store:
+  type: file
+entity_key_serialization_version: 3

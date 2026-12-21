@@ -1,4 +1,4 @@
-.PHONY: init-db up down logs status seed train
+.PHONY: init-db up down logs status seed features materialize verify-feast train
 
 init-db:
 	./infra/postgres/init.sh
@@ -18,6 +18,15 @@ status:
 
 seed:
 	uv run python -m src.data.seed_dataset
+
+features:
+	uv run python -m src.features.materialize_offline
+
+materialize:
+	uv run python -m src.features.materialize_online
+
+verify-feast:
+	uv run python -m src.features.validate_store
 
 train:
 	uv run python -m src.training.train

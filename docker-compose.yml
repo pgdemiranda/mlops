@@ -12,11 +12,15 @@ x-dagster-env: &dagster-env
   ICEBERG_CATALOG_URI: ${ICEBERG_CATALOG_INTERNAL_URI}
   ICEBERG_WAREHOUSE: ${ICEBERG_WAREHOUSE}
   MLFLOW_TRACKING_URI: http://mlflow:5000
+  FEAST_REDIS_CONNECTION_STRING: redis:6379
+  FEAST_REPO_PATH: /opt/dagster/app/feature_repo
+  FEAST_OFFLINE_PARQUET_PATH: /opt/dagster/app/feature_repo/data/customer_churn_features.parquet
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
 
 x-dagster-volumes: &dagster-volumes
   - ./infra/dagster/dagster.yaml:/opt/dagster/dagster_home/dagster.yaml:ro
   - ./infra/dagster/workspace.yaml:/opt/dagster/dagster_home/workspace.yaml:ro
+  - ./feature_repo:/opt/dagster/app/feature_repo
   - ./orchestration:/opt/dagster/app/orchestration
   - ./src:/opt/dagster/app/src
   - dagster_storage:/opt/dagster/dagster_home/storage
@@ -126,6 +130,8 @@ services:
       lakekeeper-init:
         condition: service_completed_successfully
       mlflow:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     environment: *dagster-env
     command:
