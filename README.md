@@ -20,6 +20,8 @@ Laboratório prático de MLOps end-to-end para modelos tabulares, estruturado em
 
 ## Livros Âncoras
 
+Ver [guia consolidado sem sobreposição entre os 3 livros](docs/leituras/README.md):
+
 - **Principal:** [*Machine Learning Platform Engineering* (Manning, 2026)](docs/leituras/machine-learning-platform-engineering.md)
 - **Apoio:** [*Building Machine Learning Systems with a Feature Store* (O'Reilly, 2025)](docs/leituras/building-ml-systems-with-a-feature-store.md)
 - **Apoio:** [*Designing Machine Learning Systems* (O'Reilly, 2022)](docs/leituras/designing-machine-learning-systems.md)

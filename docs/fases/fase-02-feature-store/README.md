@@ -107,5 +107,6 @@ uv run --env-file .env python -c "from mlflow import MlflowClient; MlflowClient(
 
 ## Leituras relacionadas
 
-- [Building Machine Learning Systems with a Feature Store](../../leituras/building-ml-systems-with-a-feature-store.md) — arquitetura FTI, modelagem de entidades/FeatureViews, materialização offline/online e prevenção de *data leakage* temporal.
-- [Machine Learning Platform Engineering](../../leituras/machine-learning-platform-engineering.md) — integração entre feature store, linhagem de assets no orquestrador e rastreamento de modelos.
+- [Building Machine Learning Systems with a Feature Store](../../leituras/building-ml-systems-with-a-feature-store.md) — Caps. 1, 2, 4 (offline/online skew e *point-in-time joins*), 6 (transformações vetorizadas em Arrow), 7 (`scikit-learn` pipelines) e 10 (reprodutibilidade).
+- [Machine Learning Platform Engineering](../../leituras/machine-learning-platform-engineering.md) — Cap. 4.2 (Feast como feature store), Cap. 7.2 (passagem por referência de `snapshot_id`) e Cap. 7.3 (comparação de preparação tabular).
+- [Designing Machine Learning Systems](../../leituras/designing-machine-learning-systems.md) — Cap. 5 (pp. 135–145: causas/detecção de *data leakage* temporal e generalização de features).

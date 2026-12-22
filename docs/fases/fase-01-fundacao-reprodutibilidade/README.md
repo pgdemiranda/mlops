@@ -125,5 +125,6 @@ df -h /
 
 ## Leituras relacionadas
 
-- [Machine Learning Platform Engineering](../../leituras/machine-learning-platform-engineering.md) — fundação da plataforma, orquestração FTI e rastreabilidade de experimentos.
-- [Designing Machine Learning Systems](../../leituras/designing-machine-learning-systems.md) — arquitetura de sistemas de ML, reprodutibilidade e split temporal.
+- [Machine Learning Platform Engineering](../../leituras/machine-learning-platform-engineering.md) — Caps. 1 (1.1, 1.3), 2 (2.1, 2.5), 4.1 (MLflow tracking/registry), 5.1 (conceitos de orquestração), 7.2 (passagem de dados por referência) e 9.3 (pipeline tabular com MinIO/MLflow).
+- [Building Machine Learning Systems with a Feature Store](../../leituras/building-ml-systems-with-a-feature-store.md) — Caps. 1 (dados mutáveis e FTI), 2 (taxonomia de transformações) e 10 (reprodutibilidade de dados de treino).
+- [Designing Machine Learning Systems](../../leituras/designing-machine-learning-systems.md) — Cap. 6 (pp. 162–167 e 178–187: versionamento de experimentos e baseline offline) e Caps. 1, 2 e 4 (seletivos).

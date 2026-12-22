@@ -93,6 +93,6 @@ uv run python -c "import duckdb; print(duckdb.sql(\"SELECT COUNT(*) AS total_log
 
 ## Leituras relacionadas
 
-- [Machine Learning Platform Engineering](../../leituras/machine-learning-platform-engineering.md) — empacotamento de modelos, serving desacoplado por alias e telemetria de inferência.
-- [Building Machine Learning Systems with a Feature Store](../../leituras/building-ml-systems-with-a-feature-store.md) — leitura online em baixa latência no serving com paridade de schema frente ao treino.
-- [Designing Machine Learning Systems](../../leituras/designing-machine-learning-systems.md) — inferência online vs. batch, validação de contrato e registro de predições para monitoramento.
+- [Machine Learning Platform Engineering](../../leituras/machine-learning-platform-engineering.md) — Caps. 6.1 (BentoML como plataforma de deployment) e 10.1–10.6 (empacotamento com tags e integração BentoML + MLflow Registry).
+- [Building Machine Learning Systems with a Feature Store](../../leituras/building-ml-systems-with-a-feature-store.md) — Caps. 7 (transformações *on-demand* e testes), 11 (consistência offline/online, falhas no Redis e logs de inferência) e 13 (testes e governança/linhagem).
+- [Designing Machine Learning Systems](../../leituras/designing-machine-learning-systems.md) — Cap. 7 (pp. 194–205: mitos de deploy, *batch* vs. *online* e unificação) e Cap. 11 (pp. 331–334: *smooth failing*).
