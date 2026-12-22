@@ -29,6 +29,6 @@ Laboratório prático de MLOps end-to-end em `~/projects/pessoal/mlops` cobrindo
 - Referências: *Machine Learning Platform Engineering* (Manning, 2026 — âncora), *Building Machine Learning Systems with a Feature Store* (O'Reilly, 2025) e *Designing Machine Learning Systems* (O'Reilly, 2022). Implementar uma fase por vez sem antecipar fases futuras.
 - Fase 1 (`docs/fases/fase-01-fundacao-reprodutibilidade/README.md`, concluída): Fundação, rede `lakehouse-net`, MLflow 3.x + Dagster + Redis, dataset Iceberg e treino baseline.
 - Fase 2 (`docs/fases/fase-02-feature-store/README.md`, concluída): Feature Store (FTI) com Feast + Redis e consulta point-in-time sem data leakage.
-- Fase 3 (planejada): Serving e empacotamento com BentoML carregando `@champion` e logging de inferência.
+- Fase 3 (`docs/fases/fase-03-serving-bentoml/README.md`, concluída): Serving e empacotamento com BentoML carregando `@champion` e logging de inferência.
 - Fase 4 (planejada): Monitoramento e drift (`inject_drift.py` e `check_drift.py` com Evidently AI).
 - Fase 5 (planejada): Retreino automático (CT) no Dagster (`challenger` vs. `champion`) e exemplo mínimo de tracing de agente no MLflow 3.x.

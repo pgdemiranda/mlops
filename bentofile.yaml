@@ -1,0 +1,24 @@
+service: "src.serving.service:ChurnService"
+labels:
+  owner: mlops
+  phase: fase-03-serving
+include:
+  - "src/serving/*.py"
+  - "src/features/__init__.py"
+  - "src/features/store.py"
+  - "feature_repo/__init__.py"
+  - "feature_repo/feature_store.yaml"
+  - "feature_repo/features.py"
+exclude:
+  - "feature_repo/data/*"
+  - "**/__pycache__"
+  - "*.pyc"
+python:
+  lock_packages: false
+  packages:
+    - "bentoml>=1.4,<2.0"
+    - "feast[redis]>=0.69"
+    - "mlflow>=3.0,<4.0"
+    - "pandas>=2.3,<3"
+    - "python-dotenv>=1.2"
+    - "scikit-learn>=1.10"

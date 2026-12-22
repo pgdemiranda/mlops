@@ -1,6 +1,6 @@
 # Fase 2 — Feature Store (FTI)
 
-[Voltar ao índice principal](../../../README.md) | Fase anterior: [Fase 1 — Fundação e Reprodutibilidade](../fase-01-fundacao-reprodutibilidade/README.md) | Próxima fase: Fase 3 — Serving e Empacotamento (planejada)
+[Voltar ao índice principal](../../../README.md) | Fase anterior: [Fase 1 — Fundação e Reprodutibilidade](../fase-01-fundacao-reprodutibilidade/README.md) | Próxima fase: [Fase 3 — Serving e Empacotamento](../fase-03-serving-bentoml/README.md)
 
 ## Resumo
 

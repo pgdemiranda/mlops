@@ -1,10 +1,19 @@
-.PHONY: init-db up down logs status seed features materialize verify-feast train
+.PHONY: init-db up-core up up-all down logs status seed features materialize verify-feast train bento-build predict-smoke
+
+DATAOPS_DIR ?= ../dataops
+DATAOPS_CORE_SERVICES := postgres silo silo-init lakekeeper-migrate lakekeeper lakekeeper-init
+SERVING_PORT ?= 8000
 
 init-db:
 	./infra/postgres/init.sh
 
+up-core:
+	cd $(DATAOPS_DIR) && docker compose up -d $(DATAOPS_CORE_SERVICES)
+
 up:
 	docker compose up -d
+
+up-all: up-core up
 
 down:
 	docker compose down
@@ -30,3 +39,11 @@ verify-feast:
 
 train:
 	uv run python -m src.training.train
+
+bento-build:
+	uv run --env-file .env bentoml build
+
+predict-smoke:
+	curl -sf http://127.0.0.1:$(SERVING_PORT)/readyz >/dev/null
+	curl -sf -X POST http://127.0.0.1:$(SERVING_PORT)/model_info -H "Content-Type: application/json" -d '{}' && echo ""
+	curl -sf -X POST http://127.0.0.1:$(SERVING_PORT)/predict -H "Content-Type: application/json" -d '{"entity_id": 1}' && echo ""

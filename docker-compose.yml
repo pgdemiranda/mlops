@@ -216,6 +216,53 @@ services:
     networks:
       - lakehouse
 
+  serving:
+    build:
+      context: .
+      dockerfile: infra/serving/Dockerfile
+    image: mlops-serving:local
+    container_name: mlops-serving
+    restart: unless-stopped
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_MODEL_NAME: ${MLFLOW_MODEL_NAME:-churn_classifier}
+      MLFLOW_MODEL_ALIAS: ${MLFLOW_MODEL_ALIAS:-champion}
+      FEAST_REDIS_CONNECTION_STRING: redis:6379
+      FEAST_REPO_PATH: /opt/serving/app/feature_repo
+      INFERENCE_LOG_PATH: /opt/serving/app/data/inference_logs/predictions.jsonl
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    command:
+      - bentoml
+      - serve
+      - src.serving.service:ChurnService
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "3000"
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${SERVING_PORT:-8000}:3000"
+    volumes:
+      - ./src:/opt/serving/app/src:ro
+      - ./feature_repo:/opt/serving/app/feature_repo:ro
+      - ./data/inference_logs:/opt/serving/app/data/inference_logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/readyz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    networks:
+      - lakehouse
+
 volumes:
   dagster_storage:
   redis_data:

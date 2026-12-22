@@ -14,7 +14,7 @@ Laboratório prático de MLOps end-to-end para modelos tabulares, estruturado em
 | Tracking, Registry e Tracing | MLflow 3.x (`--serve-artifacts`, aliases `@champion`/`@challenger`, formato `skops`) |
 | Orquestração e CT | Dagster (`webserver` + `daemon` orientados a assets) |
 | Feature Store | Feast 0.69 + Redis 7.4 (`maxmemory 192mb`, online store) + Parquet/Iceberg via DuckDB (offline) |
-| Serving (Fase 3) | BentoML (validando schema e carregando `@champion`) |
+| Serving | BentoML 1.4 (`mlops-serving`, validando schema via Pydantic, carregando `@champion` e gravando logs JSONL) |
 | Monitoramento e Drift (Fase 4) | Evidently AI (sob demanda, zero RAM ociosa) |
 | Dados, ML e ambiente Python | PyIceberg, DuckDB, `scikit-learn`, `skops`, `uv` (Python 3.12), `Makefile` |
 
@@ -30,20 +30,21 @@ Laboratório prático de MLOps end-to-end para modelos tabulares, estruturado em
 | :--- | :--- | :--- |
 | [Fase 1 — Fundação e Reprodutibilidade](docs/fases/fase-01-fundacao-reprodutibilidade/README.md) | Concluída | Rede `lakehouse-net`, bancos/bucket/warehouse `mlops`, Compose com MLflow 3.x + Dagster + Redis, dataset Iceberg e treino baseline rastreando `snapshot_id`. |
 | [Fase 2 — Feature Store (FTI)](docs/fases/fase-02-feature-store/README.md) | Concluída | `feature_repo` do Feast 0.69 com materialização Parquet via DuckDB (offline), Redis (online), validação *point-in-time* sem *data leakage* e grafo FTI no Dagster. |
-| Fase 3 — Serving e Empacotamento | Planejada | Serviço BentoML carregando `@champion` do MLflow, consultando features no Redis e gravando logs de inferência. |
+| [Fase 3 — Serving e Empacotamento](docs/fases/fase-03-serving-bentoml/README.md) | Concluída | Serviço BentoML 1.4 (`mlops-serving`, `workers=1`) carregando `@champion` do MLflow, consultando 7 features no Redis via Feast e gravando logs JSONL de inferência. |
 | Fase 4 — Monitoramento e Drift | Planejada | Injeção de drift (`covariate`/`concept`/nulos) e relatórios sob demanda com Evidently AI. |
 | Fase 5 — Retreino Automático e Agentes | Planejada | Sensores no Dagster para treino `challenger`, promoção condicional e exemplo mínimo de tracing de agente no MLflow 3.x. |
 
 ## Serviços e Orçamento de Memória
 
-Teto somado planejado de `deploy.resources.limits.memory`: `3840M` (`2560M` alocados nas Fases 1 e 2 — com Feast rodando in-process sem container extra — e `1280M` reservados para BentoML na Fase 3).
+Teto somado planejado de `deploy.resources.limits.memory`: `3840M` (`3328M` alocados nas Fases 1 a 3 — com `512M` de folga para picos operacionais; o monitoramento da Fase 4 roda sob demanda com zero RAM ociosa).
 
-| Serviço | Porta local (`BIND_ADDR`) | Limite | Consumo medido (Fase 2) |
+| Serviço | Porta local (`BIND_ADDR`) | Limite | Consumo medido (Fase 3) |
 | :--- | :--- | :---: | :---: |
-| MLflow 3.x (`mlops-mlflow`) | `127.0.0.1:5000` | `768M` | ~452 MiB |
-| Dagster Webserver (`mlops-dagster-webserver`) | `127.0.0.1:3000` | `768M` | ~420 MiB |
-| Dagster Daemon (`mlops-dagster-daemon`) | interna | `768M` | ~395 MiB |
-| Redis (`mlops-redis`) | `127.0.0.1:6379` | `256M` | ~10 MiB |
+| MLflow 3.x (`mlops-mlflow`) | `127.0.0.1:5000` | `768M` | ~447 MiB |
+| Dagster Webserver (`mlops-dagster-webserver`) | `127.0.0.1:3000` | `768M` | ~418 MiB |
+| Dagster Daemon (`mlops-dagster-daemon`) | interna | `768M` | ~382 MiB |
+| Serving BentoML (`mlops-serving`) | `127.0.0.1:8000` | `768M` | ~321 MiB |
+| Redis (`mlops-redis`) | `127.0.0.1:6379` | `256M` | ~9 MiB |
 | Inits one-shot (`silo-init`, `lakekeeper-init`) | — | `64M` cada | 0 MiB |
 
 ## Operação do Laboratório
@@ -57,19 +58,23 @@ docker compose up -d postgres silo silo-init lakekeeper-migrate lakekeeper lakek
 ### 2. Operar o `mlops` via `Makefile`
 ```bash
 cd ~/projects/pessoal/mlops
-make init-db   # Provisionar bancos e roles mlflow/dagster no Postgres (idempotente)
-make up        # Subir stack do mlops (inclui init de bucket e warehouse)
-make status    # Conferir containers e consumo real de RAM
+make init-db       # Provisionar bancos e roles mlflow/dagster no Postgres (idempotente)
+make up-core       # Subir apenas o núcleo compartilhado do dataops (sem debezium)
+make up            # Subir apenas a stack do mlops (inclui init de bucket e warehouse)
+make up-all        # Subir núcleo do dataops + stack do mlops em sequência
+make status        # Conferir containers e consumo real de RAM
 make seed          # Gerar/validar dataset longitudinal em Iceberg (idempotente)
 make features      # Materializar Parquet offline de features a partir do snapshot Iceberg
 make materialize   # Aplicar registry do Feast e materializar features no Redis
 make verify-feast  # Validar point-in-time correctness e paridade offline/online
 make train         # Treinar modelo via Feast no snapshot atual e registrar no MLflow 3.x
-make logs      # Acompanhar logs
-make down      # Encerrar apenas os containers do mlops (preserva dados)
+make bento-build   # Empacotar o serviço de inferência via bentofile.yaml
+make predict-smoke # Testar /readyz, /model_info e /predict no mlops-serving
+make logs          # Acompanhar logs
+make down          # Encerrar apenas os containers do mlops (preserva dados)
 ```
 
-Interfaces locais: MLflow UI em `http://127.0.0.1:5000` e Dagster UI em `http://127.0.0.1:3000`.
+Interfaces locais: MLflow UI em `http://127.0.0.1:5000`, Dagster UI em `http://127.0.0.1:3000` e Serving BentoML (Swagger/API) em `http://127.0.0.1:8000`.
 
 ## Estrutura do Repositório
 
@@ -81,6 +86,7 @@ mlops/
 ├── docker-compose.yml
 ├── .env.example
 ├── pyproject.toml
+├── bentofile.yaml               # Manifesto de empacotamento BentoML (Fase 3)
 ├── feature_repo/                # Feature Store (Feast — Fase 2)
 ├── infra/                       # Scripts idempotentes e Dockerfiles (postgres, silo, lakekeeper, mlflow, dagster)
 ├── orchestration/               # Assets, jobs e sensores do Dagster

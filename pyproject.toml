@@ -3,6 +3,7 @@ name = "mlops"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "bentoml>=1.4.40",
     "dagster>=1.13.35",
     "dagster-postgres>=0.29.35",
     "dagster-webserver>=1.13.35",
