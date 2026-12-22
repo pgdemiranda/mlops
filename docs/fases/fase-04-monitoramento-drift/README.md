@@ -1,6 +1,6 @@
 # Fase 4 — Monitoramento e Drift (Evidently AI)
 
-[Voltar ao índice principal](../../../README.md) | Fase anterior: [Fase 3 — Serving e Empacotamento](../fase-03-serving-bentoml/README.md) | Próxima fase: Fase 5 — Retreino Automático e Agentes (planejada)
+[Voltar ao índice principal](../../../README.md) | Fase anterior: [Fase 3 — Serving e Empacotamento](../fase-03-serving-bentoml/README.md) | Próxima fase: [Fase 5 — Retreino Contínuo e Agentes](../fase-05-retreino-continuo-agentes/README.md)
 
 ## Resumo
 

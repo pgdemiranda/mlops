@@ -15,6 +15,8 @@ x-dagster-env: &dagster-env
   FEAST_REDIS_CONNECTION_STRING: redis:6379
   FEAST_REPO_PATH: /opt/dagster/app/feature_repo
   FEAST_OFFLINE_PARQUET_PATH: /opt/dagster/app/feature_repo/data/customer_churn_features.parquet
+  SERVING_URL: http://serving:3000
+  DRIFT_REPORT_DIR: /opt/dagster/app/reports/drift
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
 
 x-dagster-volumes: &dagster-volumes
@@ -22,6 +24,7 @@ x-dagster-volumes: &dagster-volumes
   - ./infra/dagster/workspace.yaml:/opt/dagster/dagster_home/workspace.yaml:ro
   - ./feature_repo:/opt/dagster/app/feature_repo
   - ./orchestration:/opt/dagster/app/orchestration
+  - ./reports:/opt/dagster/app/reports
   - ./src:/opt/dagster/app/src
   - dagster_storage:/opt/dagster/dagster_home/storage
 

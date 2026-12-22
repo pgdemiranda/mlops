@@ -31,4 +31,4 @@ Laboratório prático de MLOps end-to-end em `~/projects/pessoal/mlops` cobrindo
 - Fase 2 (`docs/fases/fase-02-feature-store/README.md`, concluída): Feature Store (FTI) com Feast + Redis e consulta point-in-time sem data leakage.
 - Fase 3 (`docs/fases/fase-03-serving-bentoml/README.md`, concluída): Serving e empacotamento com BentoML carregando `@champion` e logging de inferência.
 - Fase 4 (`docs/fases/fase-04-monitoramento-drift/README.md`, concluída): Monitoramento e drift (`inject_drift.py` e `check_drift.py` com Evidently AI).
-- Fase 5 (planejada): Retreino automático (CT) no Dagster (`challenger` vs. `champion`) e exemplo mínimo de tracing de agente no MLflow 3.x.
+- Fase 5 (`docs/fases/fase-05-retreino-continuo-agentes/README.md`, concluída): Retreino automático (CT) no Dagster (`challenger` vs. `champion`) e exemplo mínimo de tracing de agente no MLflow 3.x.

@@ -34,8 +34,13 @@ TARGET_COLUMN = "churned"
 def train_baseline(
     snapshot_id: int | None = None,
     promote_champion: bool = False,
+    recent_periods: int | None = None,
 ) -> dict[str, object]:
     load_dotenv()
+    if recent_periods is None:
+        env_periods = os.getenv("TRAIN_RECENT_PERIODS")
+        if env_periods:
+            recent_periods = int(env_periods)
     catalog = get_catalog()
     table = catalog.load_table(TABLE_ID)
 
@@ -68,6 +73,14 @@ def train_baseline(
         features=FEATURE_REFS,
     ).to_df()
     dataset["event_timestamp"] = pd.to_datetime(dataset["event_timestamp"], utc=True)
+
+    unique_timestamps = sorted(dataset["event_timestamp"].unique())
+    if recent_periods is not None:
+        if recent_periods < 2:
+            raise ValueError("recent_periods must be >= 2 (at least 1 train + 1 val period)")
+        if len(unique_timestamps) > recent_periods:
+            keep_timestamps = set(unique_timestamps[-recent_periods:])
+            dataset = dataset[dataset["event_timestamp"].isin(keep_timestamps)]
 
     cutoff_ts = dataset["event_timestamp"].max()
     train_df = dataset[dataset["event_timestamp"] < cutoff_ts]
@@ -121,6 +134,7 @@ def train_baseline(
                 "feature_count": len(FEATURE_COLUMNS),
                 "features": ",".join(FEATURE_COLUMNS),
                 "cutoff_timestamp": str(cutoff_ts),
+                "train_recent_periods": str(recent_periods or "all"),
                 "train_rows": len(train_df),
                 "val_rows": len(val_df),
                 "model_type": "LogisticRegression",
@@ -183,8 +197,13 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--snapshot-id", type=int, default=None)
     parser.add_argument("--promote-champion", action="store_true")
+    parser.add_argument("--recent-periods", type=int, default=None)
     args = parser.parse_args()
-    train_baseline(snapshot_id=args.snapshot_id, promote_champion=args.promote_champion)
+    train_baseline(
+        snapshot_id=args.snapshot_id,
+        promote_champion=args.promote_champion,
+        recent_periods=args.recent_periods,
+    )
 
 
 if __name__ == "__main__":

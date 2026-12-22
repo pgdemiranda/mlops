@@ -1,4 +1,4 @@
-.PHONY: init-db up-core up up-all down logs status seed features materialize verify-feast train bento-build predict-smoke drift-check drift-check-logs drift-inject-covariate drift-inject-nulls drift-inject-concept drift-reset
+.PHONY: init-db up-core up up-all down logs status seed features materialize verify-feast train evaluate bento-build predict-smoke drift-check drift-check-logs drift-inject-covariate drift-inject-nulls drift-inject-concept drift-reset agent-trace
 
 DATAOPS_DIR ?= ../dataops
 DATAOPS_CORE_SERVICES := postgres silo silo-init lakekeeper-migrate lakekeeper lakekeeper-init
@@ -40,6 +40,9 @@ verify-feast:
 train:
 	uv run python -m src.training.train
 
+evaluate:
+	uv run python -m src.training.evaluate
+
 bento-build:
 	uv run --env-file .env bentoml build
 
@@ -65,3 +68,6 @@ drift-inject-concept:
 
 drift-reset:
 	uv run python -m src.monitoring.inject_drift --reset
+
+agent-trace:
+	uv run python -m src.agents.churn_triage_agent

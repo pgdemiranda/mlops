@@ -34,18 +34,18 @@ Ver [guia consolidado sem sobreposição entre os 3 livros](docs/leituras/README
 | [Fase 2 — Feature Store (FTI)](docs/fases/fase-02-feature-store/README.md) | Concluída | `feature_repo` do Feast 0.69 com materialização Parquet via DuckDB (offline), Redis (online), validação *point-in-time* sem *data leakage* e grafo FTI no Dagster. |
 | [Fase 3 — Serving e Empacotamento](docs/fases/fase-03-serving-bentoml/README.md) | Concluída | Serviço BentoML 1.4 (`mlops-serving`, `workers=1`) carregando `@champion` do MLflow, consultando 7 features no Redis via Feast e gravando logs JSONL de inferência. |
 | [Fase 4 — Monitoramento e Drift](docs/fases/fase-04-monitoramento-drift/README.md) | Concluída | Injeção controlada (`covariate`/`nulls`/`concept`) em snapshots Iceberg e detecção sob demanda com Evidently AI 0.7 sobre Iceberg e `predictions.jsonl` (zero RAM ociosa). |
-| Fase 5 — Retreino Automático e Agentes | Planejada | Sensores no Dagster para treino `challenger`, promoção condicional e exemplo mínimo de tracing de agente no MLflow 3.x. |
+| [Fase 5 — Retreino Automático e Agentes](docs/fases/fase-05-retreino-continuo-agentes/README.md) | Concluída | Gate `@challenger` vs. `@champion` com *hot-reload* no BentoML, sensor leve de CT no Dagster (`drift_retraining_sensor`) e agente de triagem instrumentado com MLflow 3.x Tracing. |
 
 ## Serviços e Orçamento de Memória
 
 Teto somado planejado de `deploy.resources.limits.memory`: `3840M` (`3328M` alocados nas Fases 1 a 3 — com `512M` de folga para picos operacionais; o monitoramento da Fase 4 roda sob demanda com zero RAM ociosa).
 
-| Serviço | Porta local (`BIND_ADDR`) | Limite | Consumo medido (Fase 3) |
+| Serviço | Porta local (`BIND_ADDR`) | Limite | Consumo medido (Fase 5) |
 | :--- | :--- | :---: | :---: |
-| MLflow 3.x (`mlops-mlflow`) | `127.0.0.1:5000` | `768M` | ~447 MiB |
-| Dagster Webserver (`mlops-dagster-webserver`) | `127.0.0.1:3000` | `768M` | ~418 MiB |
-| Dagster Daemon (`mlops-dagster-daemon`) | interna | `768M` | ~382 MiB |
-| Serving BentoML (`mlops-serving`) | `127.0.0.1:8000` | `768M` | ~321 MiB |
+| MLflow 3.x (`mlops-mlflow`) | `127.0.0.1:5000` | `768M` | ~456 MiB |
+| Dagster Webserver (`mlops-dagster-webserver`) | `127.0.0.1:3000` | `768M` | ~376 MiB |
+| Dagster Daemon (`mlops-dagster-daemon`) | interna | `768M` | ~634 MiB |
+| Serving BentoML (`mlops-serving`) | `127.0.0.1:8000` | `768M` | ~469 MiB |
 | Redis (`mlops-redis`) | `127.0.0.1:6379` | `256M` | ~9 MiB |
 | Inits one-shot (`silo-init`, `lakekeeper-init`) | — | `64M` cada | 0 MiB |
 
@@ -69,8 +69,9 @@ make seed          # Gerar/validar dataset longitudinal em Iceberg (idempotente)
 make features      # Materializar Parquet offline de features a partir do snapshot Iceberg
 make materialize   # Aplicar registry do Feast e materializar features no Redis
 make verify-feast  # Validar point-in-time correctness e paridade offline/online
-make train         # Treinar modelo via Feast no snapshot atual e registrar no MLflow 3.x
-make bento-build   # Empacotar o serviço de inferência via bentofile.yaml
+make train                   # Treinar modelo via Feast no snapshot atual e registrar no MLflow 3.x
+make evaluate                # Comparar @challenger vs. @champion, promover e recarregar serving
+make bento-build             # Empacotar o serviço de inferência via bentofile.yaml
 make predict-smoke           # Testar /readyz, /model_info e /predict no mlops-serving
 make drift-check             # Executar check_drift (Evidently 0.7) sobre a tabela Iceberg
 make drift-check-logs        # Executar check_drift sobre data/inference_logs/predictions.jsonl
@@ -78,6 +79,7 @@ make drift-inject-covariate  # Injetar covariate drift + sincronizar Feast/Redis
 make drift-inject-nulls      # Injetar 35% de nulos + sincronizar Feast/Redis/Serving
 make drift-inject-concept    # Injetar concept drift (inversão P(Y|X)) + sincronizar
 make drift-reset             # Restaurar baseline limpo no Iceberg, Parquet, Redis e logs
+make agent-trace             # Rodar agente de triagem instrumentado com MLflow 3.x Tracing
 make logs                    # Acompanhar logs
 make down                    # Encerrar apenas os containers do mlops (preserva dados)
 ```
@@ -98,7 +100,7 @@ mlops/
 ├── feature_repo/                # Feature Store (Feast — Fase 2)
 ├── infra/                       # Scripts idempotentes e Dockerfiles (postgres, silo, lakekeeper, mlflow, dagster)
 ├── orchestration/               # Assets, jobs e sensores do Dagster
-├── src/                         # Código modular (data, training, serving, monitoring)
+├── src/                         # Código modular (data, features, training, serving, monitoring, agents)
 └── docs/
     ├── leituras/                # Mapas de leitura dos livros âncoras
     └── fases/                   # Diário de bordo detalhado por fase
