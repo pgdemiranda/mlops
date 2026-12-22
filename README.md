@@ -36,6 +36,10 @@ Ver [guia consolidado sem sobreposição entre os 3 livros](docs/leituras/README
 | [Fase 4 — Monitoramento e Drift](docs/fases/fase-04-monitoramento-drift/README.md) | Concluída | Injeção controlada (`covariate`/`nulls`/`concept`) em snapshots Iceberg e detecção sob demanda com Evidently AI 0.7 sobre Iceberg e `predictions.jsonl` (zero RAM ociosa). |
 | [Fase 5 — Retreino Automático e Agentes](docs/fases/fase-05-retreino-continuo-agentes/README.md) | Concluída | Gate `@challenger` vs. `@champion` com *hot-reload* no BentoML, sensor leve de CT no Dagster (`drift_retraining_sensor`) e agente de triagem instrumentado com MLflow 3.x Tracing. |
 
+## Documentação Complementar
+
+- [Implementação em Cloud](docs/arquitetura-cloud.md) — mapa de equivalência por camada e estratégias arquiteturais para AWS, GCP e Databricks.
+
 ## Serviços e Orçamento de Memória
 
 Teto somado planejado de `deploy.resources.limits.memory`: `3840M` (`3328M` alocados nas Fases 1 a 3 — com `512M` de folga para picos operacionais; o monitoramento da Fase 4 roda sob demanda com zero RAM ociosa).
@@ -102,6 +106,7 @@ mlops/
 ├── orchestration/               # Assets, jobs e sensores do Dagster
 ├── src/                         # Código modular (data, features, training, serving, monitoring, agents)
 └── docs/
+    ├── arquitetura-cloud.md     # Portabilidade para AWS, GCP e Databricks
     ├── leituras/                # Mapas de leitura dos livros âncoras
     └── fases/                   # Diário de bordo detalhado por fase
 ```
