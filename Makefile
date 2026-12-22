@@ -1,4 +1,4 @@
-.PHONY: init-db up-core up up-all down logs status seed features materialize verify-feast train bento-build predict-smoke
+.PHONY: init-db up-core up up-all down logs status seed features materialize verify-feast train bento-build predict-smoke drift-check drift-check-logs drift-inject-covariate drift-inject-nulls drift-inject-concept drift-reset
 
 DATAOPS_DIR ?= ../dataops
 DATAOPS_CORE_SERVICES := postgres silo silo-init lakekeeper-migrate lakekeeper lakekeeper-init
@@ -47,3 +47,21 @@ predict-smoke:
 	curl -sf http://127.0.0.1:$(SERVING_PORT)/readyz >/dev/null
 	curl -sf -X POST http://127.0.0.1:$(SERVING_PORT)/model_info -H "Content-Type: application/json" -d '{}' && echo ""
 	curl -sf -X POST http://127.0.0.1:$(SERVING_PORT)/predict -H "Content-Type: application/json" -d '{"entity_id": 1}' && echo ""
+
+drift-check:
+	uv run python -m src.monitoring.check_drift --source iceberg
+
+drift-check-logs:
+	uv run python -m src.monitoring.check_drift --source inference-logs
+
+drift-inject-covariate:
+	uv run python -m src.monitoring.inject_drift --scenario covariate --sync-serving --clear-logs
+
+drift-inject-nulls:
+	uv run python -m src.monitoring.inject_drift --scenario nulls --sync-serving --clear-logs
+
+drift-inject-concept:
+	uv run python -m src.monitoring.inject_drift --scenario concept --sync-serving --clear-logs
+
+drift-reset:
+	uv run python -m src.monitoring.inject_drift --reset

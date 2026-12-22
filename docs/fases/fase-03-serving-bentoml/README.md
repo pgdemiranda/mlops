@@ -1,6 +1,6 @@
 # Fase 3 — Serving e Empacotamento (BentoML)
 
-[Voltar ao índice principal](../../../README.md) | Fase anterior: [Fase 2 — Feature Store (FTI)](../fase-02-feature-store/README.md) | Próxima fase: Fase 4 — Monitoramento e Drift (planejada)
+[Voltar ao índice principal](../../../README.md) | Fase anterior: [Fase 2 — Feature Store (FTI)](../fase-02-feature-store/README.md) | Próxima fase: [Fase 4 — Monitoramento e Drift](../fase-04-monitoramento-drift/README.md)
 
 ## Resumo
 

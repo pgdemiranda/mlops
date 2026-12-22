@@ -8,6 +8,7 @@ dependencies = [
     "dagster-postgres>=0.29.35",
     "dagster-webserver>=1.13.35",
     "duckdb>=2.0.1",
+    "evidently>=0.7.23",
     "feast[redis]>=0.69.0",
     "mlflow>=3.0,<4.0",
     "pandas>=2.3,<3",

@@ -15,7 +15,7 @@ Laboratório prático de MLOps end-to-end para modelos tabulares, estruturado em
 | Orquestração e CT | Dagster (`webserver` + `daemon` orientados a assets) |
 | Feature Store | Feast 0.69 + Redis 7.4 (`maxmemory 192mb`, online store) + Parquet/Iceberg via DuckDB (offline) |
 | Serving | BentoML 1.4 (`mlops-serving`, validando schema via Pydantic, carregando `@champion` e gravando logs JSONL) |
-| Monitoramento e Drift (Fase 4) | Evidently AI (sob demanda, zero RAM ociosa) |
+| Monitoramento e Drift | Evidently AI 0.7 (`inject_drift.py` e `check_drift.py` sob demanda, zero RAM ociosa) |
 | Dados, ML e ambiente Python | PyIceberg, DuckDB, `scikit-learn`, `skops`, `uv` (Python 3.12), `Makefile` |
 
 ## Livros Âncoras
@@ -33,7 +33,7 @@ Ver [guia consolidado sem sobreposição entre os 3 livros](docs/leituras/README
 | [Fase 1 — Fundação e Reprodutibilidade](docs/fases/fase-01-fundacao-reprodutibilidade/README.md) | Concluída | Rede `lakehouse-net`, bancos/bucket/warehouse `mlops`, Compose com MLflow 3.x + Dagster + Redis, dataset Iceberg e treino baseline rastreando `snapshot_id`. |
 | [Fase 2 — Feature Store (FTI)](docs/fases/fase-02-feature-store/README.md) | Concluída | `feature_repo` do Feast 0.69 com materialização Parquet via DuckDB (offline), Redis (online), validação *point-in-time* sem *data leakage* e grafo FTI no Dagster. |
 | [Fase 3 — Serving e Empacotamento](docs/fases/fase-03-serving-bentoml/README.md) | Concluída | Serviço BentoML 1.4 (`mlops-serving`, `workers=1`) carregando `@champion` do MLflow, consultando 7 features no Redis via Feast e gravando logs JSONL de inferência. |
-| Fase 4 — Monitoramento e Drift | Planejada | Injeção de drift (`covariate`/`concept`/nulos) e relatórios sob demanda com Evidently AI. |
+| [Fase 4 — Monitoramento e Drift](docs/fases/fase-04-monitoramento-drift/README.md) | Concluída | Injeção controlada (`covariate`/`nulls`/`concept`) em snapshots Iceberg e detecção sob demanda com Evidently AI 0.7 sobre Iceberg e `predictions.jsonl` (zero RAM ociosa). |
 | Fase 5 — Retreino Automático e Agentes | Planejada | Sensores no Dagster para treino `challenger`, promoção condicional e exemplo mínimo de tracing de agente no MLflow 3.x. |
 
 ## Serviços e Orçamento de Memória
@@ -71,9 +71,15 @@ make materialize   # Aplicar registry do Feast e materializar features no Redis
 make verify-feast  # Validar point-in-time correctness e paridade offline/online
 make train         # Treinar modelo via Feast no snapshot atual e registrar no MLflow 3.x
 make bento-build   # Empacotar o serviço de inferência via bentofile.yaml
-make predict-smoke # Testar /readyz, /model_info e /predict no mlops-serving
-make logs          # Acompanhar logs
-make down          # Encerrar apenas os containers do mlops (preserva dados)
+make predict-smoke           # Testar /readyz, /model_info e /predict no mlops-serving
+make drift-check             # Executar check_drift (Evidently 0.7) sobre a tabela Iceberg
+make drift-check-logs        # Executar check_drift sobre data/inference_logs/predictions.jsonl
+make drift-inject-covariate  # Injetar covariate drift + sincronizar Feast/Redis/Serving
+make drift-inject-nulls      # Injetar 35% de nulos + sincronizar Feast/Redis/Serving
+make drift-inject-concept    # Injetar concept drift (inversão P(Y|X)) + sincronizar
+make drift-reset             # Restaurar baseline limpo no Iceberg, Parquet, Redis e logs
+make logs                    # Acompanhar logs
+make down                    # Encerrar apenas os containers do mlops (preserva dados)
 ```
 
 Interfaces locais: MLflow UI em `http://127.0.0.1:5000`, Dagster UI em `http://127.0.0.1:3000` e Serving BentoML (Swagger/API) em `http://127.0.0.1:8000`.
