@@ -12,3 +12,10 @@ reports/
 data/
 *.parquet
 *.db
+
+# Secrets & editor swap files
+.env.*
+!.env.example
+*.swp
+.*.swp
+*.swo
